@@ -490,8 +490,10 @@
 
     const branches = [];
     main.querySelectorAll("[data-pad]").forEach((head) => {
-      const y = head.offsetTop + head.offsetHeight / 2;
-      const left = head.offsetLeft - 10;
+      // measure relative to <main> (sections may be positioned, so offsetTop isn't enough)
+      const mr = main.getBoundingClientRect(), hr = head.getBoundingClientRect();
+      const y = Math.round(hr.top - mr.top + hr.height / 2);
+      const left = Math.round(hr.left - mr.left) - 10;
       const b = clamp(left - x - 8, 4, 18);
       const path = el("path", { d: `M${x} ${y - b} L${x + b} ${y} L${left} ${y}`, class: "branch" }, bus);
       const junction = el("circle", { cx: x, cy: y - b, r: 4, class: "node" }, bus);
@@ -506,6 +508,7 @@
 
   const navLinks = [...document.querySelectorAll(".nav a")];
   const topbar = document.getElementById("topbar");
+  const contactEl = document.getElementById("contact");
   function updateBus() {
     if (!busState) return;
     const top = main.getBoundingClientRect().top;
@@ -521,6 +524,7 @@
     }
     navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + active));
     topbar.classList.toggle("light", hero.getBoundingClientRect().bottom < 60);
+    topbar.classList.toggle("night", contactEl.getBoundingClientRect().top < 60);
   }
 
   let scrollQueued = false;
