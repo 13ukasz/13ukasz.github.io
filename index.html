@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Łukasz · Embedded Software Engineer</title>
+  <meta name="description" content="Personal page — embedded software, electronics and things that blink.">
+  <meta name="theme-color" content="#072a1d">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-mask="green">
+
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <a class="logo" href="#top" aria-label="Start">
+      <span class="logo-pad"></span>13ukasz<span class="dim">.github.io</span>
+    </a>
+    <nav class="nav">
+      <a href="#about"><span class="ref">TP1</span>about</a>
+      <a href="#skills"><span class="ref">TP2</span>bom</a>
+      <a href="#projects"><span class="ref">TP3</span>projects</a>
+      <a href="#experience"><span class="ref">TP4</span>log</a>
+      <a href="#contact"><span class="ref">J1</span>contact</a>
+    </nav>
+    <div class="mask-picker" role="group" aria-label="Kolor soldermaski">
+      <button data-set-mask="green"  title="Green mask"  aria-label="Zielona"></button>
+      <button data-set-mask="purple" title="Purple mask" aria-label="Fioletowa"></button>
+      <button data-set-mask="blue"   title="Blue mask"   aria-label="Niebieska"></button>
+      <button data-set-mask="black"  title="Matte black" aria-label="Czarna"></button>
+    </div>
+  </header>
+
+  <!-- ============ HERO: the board ============ -->
+  <section class="hero" id="top">
+    <svg class="board" id="board" aria-hidden="true"></svg>
+    <canvas class="pulses" id="pulses" aria-hidden="true"></canvas>
+
+    <div class="chip" id="chip">
+      <span class="chip-dot"></span>
+      <span class="chip-ref">U1</span>
+      <h1 class="chip-name">ŁUKASZ</h1>
+      <p class="chip-role">Embedded Software Engineer</p>
+      <p class="chip-meta">C · C++ · RTOS · ARM&nbsp;Cortex-M</p>
+      <span class="chip-lot">LOT 2611 · REV A</span>
+    </div>
+
+    <div class="uart" aria-label="Boot log">
+      <div class="uart-head"><span class="led" id="pwr-led"></span>/dev/ttyUSB0 · 115200 8N1</div>
+      <pre id="uart-log"></pre>
+    </div>
+
+    <a class="scroll-hint" href="#about">
+      <span>scroll to probe</span>
+      <svg viewBox="0 0 24 40" width="16" height="26"><path d="M12 2v30m-7-7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </a>
+  </section>
+
+  <!-- ============ CONTENT with scroll-drawn bus ============ -->
+  <main class="content" id="content">
+    <svg class="bus" id="bus" aria-hidden="true"></svg>
+
+    <!-- ABOUT -->
+    <section class="block" id="about">
+      <header class="block-head" data-pad>
+        <span class="ref">U2</span>
+        <h2>About me</h2>
+      </header>
+      <div class="about-grid">
+        <div class="reveal">
+          <p class="lead">Na co dzień piszę firmware — od rejestrów i przerwań, przez sterowniki, po logikę aplikacji na mikrokontrolerach.</p>
+          <p>Po godzinach lutuję, projektuję małe płytki i sprawdzam, ile da się wycisnąć z kilku kilobajtów RAM-u. To miejsce to mój notatnik: projekty, eksperymenty i rzeczy, które warto było zapisać.</p>
+          <p class="placeholder-note">// placeholder — podmień na własny tekst</p>
+        </div>
+        <dl class="datasheet reveal">
+          <div><dt>Location</dt><dd>Poland</dd></div>
+          <div><dt>Focus</dt><dd>Firmware · drivers · RTOS</dd></div>
+          <div><dt>Toolchain</dt><dd>GCC · CMake · J-Link</dd></div>
+          <div><dt>EDA</dt><dd>KiCad</dd></div>
+          <div><dt>Supply</dt><dd>3V3 · coffee-powered</dd></div>
+          <div><dt>Status</dt><dd><span class="led on"></span>online</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- SKILLS as BOM -->
+    <section class="block" id="skills">
+      <header class="block-head" data-pad>
+        <span class="ref">BOM</span>
+        <h2>Bill of materials</h2>
+      </header>
+      <div class="bom reveal" role="table" aria-label="Umiejętności">
+        <div class="bom-row bom-header" role="row">
+          <span role="columnheader">Ref</span><span role="columnheader">Part</span><span role="columnheader">Description</span><span role="columnheader">Level</span>
+        </div>
+        <div class="bom-row" role="row" style="--lvl:5"><span>U3</span><span>C</span><span>bare-metal, drivers, HAL</span><span class="lvl"></span></div>
+        <div class="bom-row" role="row" style="--lvl:4"><span>U4</span><span>C++</span><span>modern C++ on MCU, templates</span><span class="lvl"></span></div>
+        <div class="bom-row" role="row" style="--lvl:4"><span>U5</span><span>FreeRTOS / Zephyr</span><span>tasks, queues, timing</span><span class="lvl"></span></div>
+        <div class="bom-row" role="row" style="--lvl:4"><span>U6</span><span>ARM Cortex-M</span><span>STM32, nRF52, NVIC, DMA</span><span class="lvl"></span></div>
+        <div class="bom-row" role="row" style="--lvl:3"><span>J2</span><span>Buses</span><span>I²C · SPI · UART · CAN · USB</span><span class="lvl"></span></div>
+        <div class="bom-row" role="row" style="--lvl:3"><span>U7</span><span>Python</span><span>tooling, test automation</span><span class="lvl"></span></div>
+        <div class="bom-row" role="row" style="--lvl:3"><span>PCB1</span><span>KiCad</span><span>schematics, 2–4 layer layout</span><span class="lvl"></span></div>
+        <div class="bom-row" role="row" style="--lvl:2"><span>TP9</span><span>Lab</span><span>oscilloscope, logic analyzer</span><span class="lvl"></span></div>
+      </div>
+    </section>
+
+    <!-- PROJECTS as modules -->
+    <section class="block" id="projects">
+      <header class="block-head" data-pad>
+        <span class="ref">M1–M4</span>
+        <h2>Projects</h2>
+      </header>
+      <div class="modules">
+        <article class="module reveal">
+          <div class="module-top"><span class="ref">M1</span><span class="tag">STM32</span></div>
+          <h3>Weather node</h3>
+          <p>Low-power sensor node na baterii CR2032 — rok pracy na jednym ogniwie, LoRa uplink.</p>
+          <ul class="tags"><li>C</li><li>LoRa</li><li>low-power</li></ul>
+          <a class="module-link" href="#">repo →</a>
+        </article>
+        <article class="module reveal">
+          <div class="module-top"><span class="ref">M2</span><span class="tag">nRF52</span></div>
+          <h3>BLE macro pad</h3>
+          <p>Bezprzewodowa klawiatura makr z własną płytką, Zephyr RTOS i konfiguracją przez USB.</p>
+          <ul class="tags"><li>Zephyr</li><li>BLE</li><li>KiCad</li></ul>
+          <a class="module-link" href="#">repo →</a>
+        </article>
+        <article class="module reveal">
+          <div class="module-top"><span class="ref">M3</span><span class="tag">RP2040</span></div>
+          <h3>Logic probe</h3>
+          <p>Mały analizator stanów logicznych na PIO, eksport do formatu sigrok.</p>
+          <ul class="tags"><li>C</li><li>PIO</li><li>USB</li></ul>
+          <a class="module-link" href="#">repo →</a>
+        </article>
+        <article class="module reveal">
+          <div class="module-top"><span class="ref">M4</span><span class="tag">Tooling</span></div>
+          <h3>HIL test rig</h3>
+          <p>Hardware-in-the-loop: Python + pytest sterujący zasilaczem i UART-em, testy firmware w CI.</p>
+          <ul class="tags"><li>Python</li><li>pytest</li><li>CI</li></ul>
+          <a class="module-link" href="#">repo →</a>
+        </article>
+      </div>
+      <p class="placeholder-note">// przykładowe projekty — podmień na swoje</p>
+    </section>
+
+    <!-- EXPERIENCE as log -->
+    <section class="block" id="experience">
+      <header class="block-head" data-pad>
+        <span class="ref">LOG</span>
+        <h2>Changelog</h2>
+      </header>
+      <ol class="log">
+        <li class="reveal">
+          <span class="log-ver">v3.0 · 2023 — now</span>
+          <h3>Embedded Software Engineer · <em>Company</em></h3>
+          <p>Firmware dla urządzeń IoT, sterowniki peryferiów, bootloader z OTA.</p>
+        </li>
+        <li class="reveal">
+          <span class="log-ver">v2.0 · 2021 — 2023</span>
+          <h3>Junior Embedded Developer · <em>Company</em></h3>
+          <p>Automotive, CAN, testy HIL.</p>
+        </li>
+        <li class="reveal">
+          <span class="log-ver">v1.0 · 2016 — 2021</span>
+          <h3>Automatyka i Robotyka · <em>Uczelnia</em></h3>
+          <p>Pierwszy STM32, pierwsza spalona płytka, pierwszy działający PID.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- CONTACT as pin header -->
+    <section class="block" id="contact">
+      <header class="block-head" data-pad>
+        <span class="ref">J1</span>
+        <h2>Connect</h2>
+      </header>
+      <p class="reveal">Najprostszy interfejs komunikacyjny. Wybierz pin.</p>
+      <div class="header-conn reveal">
+        <a class="pin" href="https://github.com/13ukasz" target="_blank" rel="noopener">
+          <span class="pin-pad square"></span><span class="pin-num">1</span><span class="pin-sig">GIT</span><span class="pin-label">github</span>
+        </a>
+        <a class="pin" href="#" target="_blank" rel="noopener">
+          <span class="pin-pad"></span><span class="pin-num">2</span><span class="pin-sig">LNK</span><span class="pin-label">linkedin</span>
+        </a>
+        <a class="pin" href="#">
+          <span class="pin-pad"></span><span class="pin-num">3</span><span class="pin-sig">TX</span><span class="pin-label">e-mail</span>
+        </a>
+        <a class="pin" href="#">
+          <span class="pin-pad"></span><span class="pin-num">4</span><span class="pin-sig">CV</span><span class="pin-label">resume.pdf</span>
+        </a>
+        <span class="pin gnd" aria-hidden="true">
+          <span class="pin-pad"></span><span class="pin-num">5</span><span class="pin-sig">GND</span><span class="pin-label">&nbsp;</span>
+        </span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span class="fiducial"></span>
+    <span>13ukasz.github.io · REV A · 2026</span>
+    <span class="dim">made by hand · no frameworks were harmed</span>
+    <span class="fiducial"></span>
+  </footer>
+
+  <script src="assets/js/pcb.js" defer></script>
+</body>
+</html>
