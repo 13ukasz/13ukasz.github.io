@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=JetBrains+Mono:wght@400;500;700&family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body data-mask="green">
 
@@ -18,7 +19,7 @@
     <a class="logo" href="#top" aria-label="Start">
       <span class="logo-pad"></span>13ukasz<span class="dim">.github.io</span>
     </a>
-    <nav class="nav">
+    <nav class="nav" id="nav">
       <a href="#about">about</a>
       <a href="#stack">stack</a>
       <a href="#projects">projects</a>
@@ -31,6 +32,9 @@
       <button data-set-mask="blue"   title="Blue mask"   aria-label="Niebieska"></button>
       <button data-set-mask="black"  title="Matte black" aria-label="Czarna"></button>
     </div>
+    <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu">
+      <span class="pins" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    </button>
   </header>
 
   <!-- ============ HERO: the board ============ -->
@@ -38,7 +42,7 @@
     <svg class="board" id="board" aria-hidden="true"></svg>
     <canvas class="pulses" id="pulses" aria-hidden="true"></canvas>
 
-    <div class="chip" id="chip">
+    <div class="chip" id="chip" role="button" tabindex="0" aria-label="U1 — kliknij, żeby wysłać sygnał na wszystkie piny">
       <span class="chip-dot"></span>
       <span class="chip-ref">U1</span>
       <h1 class="chip-name">ŁUKASZ</h1>

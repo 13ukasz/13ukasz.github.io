@@ -43,6 +43,26 @@
     b.addEventListener("click", () => setMask(b.dataset.setMask)));
   setMask(store.get("mask") || "green");
 
+  /* ---------- 2b. mobile menu ---------- */
+  (function menu() {
+    const btn = document.getElementById("menu-btn");
+    const nav = document.getElementById("nav");
+    if (!btn || !nav) return;
+    const set = (open) => {
+      nav.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", String(open));
+    };
+    btn.addEventListener("click", () => set(!nav.classList.contains("open")));
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && nav.classList.contains("open")) { set(false); btn.focus(); }
+    });
+    document.addEventListener("click", (e) => {
+      if (nav.classList.contains("open") && !e.target.closest("#topbar")) set(false);
+    });
+    matchMedia("(min-width: 821px)").addEventListener("change", (m) => { if (m.matches) set(false); });
+  })();
+
   /* ---------- 3. hero board ---------- */
   const hero = document.querySelector(".hero");
   const svg = document.getElementById("board");
@@ -408,11 +428,14 @@
   }
 
   // click the chip → every pin fires
-  chipEl.addEventListener("click", () => {
+  const fireAll = () => {
     if (reduceMotion) return;
     traces.filter((t) => t.main).forEach((t, i) => setTimeout(() => spawn(t, 0, 1, 520), i * 8));
+  };
+  chipEl.addEventListener("click", fireAll);
+  chipEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fireAll(); }
   });
-  chipEl.style.cursor = "pointer";
   chipEl.title = "click me";
 
   new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe(hero);
