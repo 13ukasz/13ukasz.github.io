@@ -491,8 +491,8 @@
     const branches = [];
     main.querySelectorAll("[data-pad]").forEach((head) => {
       const y = head.offsetTop + head.offsetHeight / 2;
-      const left = head.offsetLeft - 14;
-      const b = 18;
+      const left = head.offsetLeft - 10;
+      const b = clamp(left - x - 8, 4, 18);
       const path = el("path", { d: `M${x} ${y - b} L${x + b} ${y} L${left} ${y}`, class: "branch" }, bus);
       const junction = el("circle", { cx: x, cy: y - b, r: 4, class: "node" }, bus);
       const pad = el("circle", { cx: left, cy: y, r: 6, class: "node" }, bus);
@@ -505,6 +505,7 @@
   }
 
   const navLinks = [...document.querySelectorAll(".nav a")];
+  const topbar = document.getElementById("topbar");
   function updateBus() {
     if (!busState) return;
     const top = main.getBoundingClientRect().top;
@@ -519,6 +520,7 @@
       if (on) active = b.id;
     }
     navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + active));
+    topbar.classList.toggle("light", hero.getBoundingClientRect().bottom < 60);
   }
 
   let scrollQueued = false;
@@ -531,13 +533,104 @@
   layoutBus();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutBus);
   window.addEventListener("load", layoutBus);
+  // content height changes (code wrapping, terminal opening) → re-route the bus
+  let lastMainH = 0;
+  new ResizeObserver(() => {
+    if (main.offsetHeight !== lastMainH) { lastMainH = main.offsetHeight; layoutBus(); }
+  }).observe(main);
 
   /* ---------- 6. reveal on scroll ---------- */
-  document.querySelectorAll(".bom-row").forEach((r, i) => r.style.setProperty("--i", i));
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
     });
   }, { threshold: 0.15 });
   document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
+
+  /* ---------- 7. code editor: type the snippet, then "flash" it ---------- */
+  (function editor() {
+    const code = document.querySelector("#code code");
+    const term = document.getElementById("term");
+    const runBtn = document.getElementById("run-btn");
+    const led = document.getElementById("status-led");
+    if (!code) return;
+
+    // wrap each source line so CSS can number it
+    code.innerHTML = code.innerHTML.split("\n").map((l) => `<span class="line">${l}</span>`).join("");
+
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    let typed = reduceMotion;
+
+    function typeIn() {
+      const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push([walker.currentNode, walker.currentNode.nodeValue]);
+      nodes.forEach(([n]) => { n.nodeValue = ""; });
+      let ni = 0, ci = 0;
+      (function step() {
+        let budget = 3;                       // chars per frame
+        while (budget-- > 0 && ni < nodes.length) {
+          const [n, full] = nodes[ni];
+          ci++;
+          n.nodeValue = full.slice(0, ci);
+          if (ci >= full.length) { ni++; ci = 0; }
+        }
+        const cur = nodes[Math.min(ni, nodes.length - 1)][0];
+        cur.parentNode.insertBefore(caret, cur.nextSibling);
+        if (ni < nodes.length) requestAnimationFrame(step);
+        else { typed = true; setTimeout(flash, 500); }
+      })();
+    }
+
+    let blink = null;
+    function flash() {
+      if (runBtn.disabled) return;
+      runBtn.disabled = true;
+      clearInterval(blink); led.classList.remove("on");
+      caret.remove();
+      const out = [
+        '<span class="dim">$</span> make flash',
+        "  CC      about_me.c",
+        "  LD      build/firmware.elf",
+        "  SIZE    text 4212  data 128  bss 1024",
+        "FLASH",
+        '<span class="ok">[ OK ]</span> verified · resetting target',
+        "Hello, world! — Łukasz",
+      ];
+      term.innerHTML = "";
+      term.classList.add("open");
+      let i = 0;
+      (function next() {
+        if (i >= out.length) {
+          runBtn.disabled = false;
+          let on = false;
+          blink = setInterval(() => led.classList.toggle("on", (on = !on)), 500);
+          return;
+        }
+        const line = out[i++];
+        if (line === "FLASH") {
+          const row = document.createElement("div");
+          term.appendChild(row);
+          let p = 0;
+          const t = setInterval(() => {
+            p = Math.min(20, p + 1);
+            row.innerHTML = `  FLASH   <span class="bar">${"█".repeat(p)}${"░".repeat(20 - p)}</span> ${p * 5}%`;
+            if (p >= 20) { clearInterval(t); setTimeout(next, 200); }
+          }, reduceMotion ? 0 : 45);
+        } else {
+          term.insertAdjacentHTML("beforeend", `<div>${line}</div>`);
+          setTimeout(next, reduceMotion ? 0 : 260);
+        }
+      })();
+    }
+
+    runBtn.addEventListener("click", () => { if (typed) flash(); });
+
+    if (reduceMotion) return;
+    const eio = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) { eio.disconnect(); typeIn(); }
+    }, { threshold: 0.35 });
+    eio.observe(document.getElementById("editor"));
+  })();
 })();
