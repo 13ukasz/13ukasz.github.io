@@ -521,12 +521,27 @@
       const path = el("path", { d: `M${x} ${y - b} L${x + b} ${y} L${left} ${y}`, class: "branch" }, bus);
       const junction = el("circle", { cx: x, cy: y - b, r: 4, class: "node" }, bus);
       const pad = el("circle", { cx: left, cy: y, r: 6, class: "node" }, bus);
-      branches.push({ y: y - b, els: [path, junction, pad], id: head.parentElement.id });
+      branches.push({ y: y - b, els: [path, junction, pad], id: head.parentElement.id, on: undefined });
     });
-    el("circle", { cx: x, cy: yEnd, r: 7, class: "node" }, bus);
+    const endNode = el("circle", { cx: x, cy: yEnd, r: 7, class: "node end" }, bus);
+
+    // comet tail behind the probe while a nav jump is in flight
+    const defs = el("defs", {}, bus);
+    const grad = el("linearGradient", { id: "bus-trail", x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+    el("stop", { offset: 0, "stop-color": "currentColor", "stop-opacity": 0 }, grad);
+    el("stop", { offset: 1, "stop-color": "currentColor", "stop-opacity": 0.9 }, grad);
+    const trail = el("rect", { x: x - 2, y: 0, width: 4, height: 0, rx: 2, class: "trail", fill: "url(#bus-trail)" }, bus);
+
     const headDot = el("circle", { cx: x, cy: 0, r: 4, class: "head" }, bus);
-    busState = { lit, branches, yEnd, headDot, x };
+    busState = { lit, branches, yEnd, headDot, x, endNode, endOn: undefined, trail, grad, lastProbe: null };
     updateBus();
+  }
+
+  /* little ring that expands from a pad and fades */
+  function burst(cx, cy) {
+    if (reduceMotion) return;
+    const r = el("circle", { cx, cy, r: 6, class: "burst" }, bus);
+    r.addEventListener("animationend", () => r.remove());
   }
 
   const navLinks = [...document.querySelectorAll(".nav a")];
@@ -534,17 +549,39 @@
   const contactEl = document.getElementById("contact");
   function updateBus() {
     if (!busState) return;
+    const s = busState;
     const top = main.getBoundingClientRect().top;
-    const probe = clamp(innerHeight * 0.55 - top, 0, busState.yEnd);
-    busState.lit.style.strokeDashoffset = busState.yEnd - probe;
-    busState.headDot.setAttribute("cy", probe.toFixed(1));
-    busState.headDot.style.opacity = probe > 0 && probe < busState.yEnd ? 1 : 0;
+    let probe = clamp(innerHeight * 0.55 - top, 0, s.yEnd);
+    // over the last stretch of scrolling, glide the probe down to the end node
+    const rem = document.documentElement.scrollHeight - (scrollY + innerHeight);
+    const near = 1 - clamp(rem / 320, 0, 1);
+    probe += (s.yEnd - probe) * near;
+
+    s.lit.style.strokeDashoffset = s.yEnd - probe;
+    s.headDot.setAttribute("cy", probe.toFixed(1));
+    s.headDot.style.opacity = probe > 0 && probe < s.yEnd - 1 ? 1 : 0;
+
+    // comet tail: length follows probe speed, points against the direction of travel
+    const v = s.lastProbe == null ? 0 : probe - s.lastProbe;
+    s.lastProbe = probe;
+    const tl = clamp(Math.abs(v) * 5, 0, 110);
+    s.trail.setAttribute("height", tl.toFixed(1));
+    s.trail.setAttribute("y", (v >= 0 ? probe - tl : probe).toFixed(1));
+    s.grad.setAttribute("y1", v >= 0 ? 0 : 1);
+    s.grad.setAttribute("y2", v >= 0 ? 1 : 0);
+
     let active = null;
-    for (const b of busState.branches) {
+    for (const b of s.branches) {
       const on = probe >= b.y;
+      if (b.on === false && on) burst(b.els[1].getAttribute("cx"), b.els[1].getAttribute("cy"));
+      b.on = on;
       b.els.forEach((n) => n.classList.toggle("lit", on));
       if (on) active = b.id;
     }
+    const endOn = near > 0.98;
+    if (s.endOn === false && endOn) burst(s.x, s.yEnd);
+    s.endOn = endOn;
+    s.endNode.classList.toggle("lit", endOn);
     navLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + active));
     topbar.classList.toggle("light", hero.getBoundingClientRect().bottom < 60);
     topbar.classList.toggle("night", contactEl.getBoundingClientRect().top < 60);
@@ -556,6 +593,82 @@
     scrollQueued = true;
     requestAnimationFrame(() => { scrollQueued = false; updateBus(); });
   }, { passive: true });
+
+  /* ---------- 5b. in-page links: glide the probe there, then ping the pad ---------- */
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let travel = null;
+
+  function glideTo(y, done) {
+    const from = scrollY, dist = y - from;
+    if (reduceMotion || Math.abs(dist) < 4) { scrollTo(0, y); done(); return; }
+    const dur = clamp(Math.abs(dist) / 2.2, 450, 1100);
+    const root = document.documentElement;
+    const id = {};
+    travel = id;
+    root.style.scrollBehavior = "auto";
+    bus.classList.add("travel");
+    const finish = () => {
+      removeEventListener("wheel", cancel);
+      removeEventListener("touchstart", cancel);
+      root.style.scrollBehavior = "";
+      bus.classList.remove("travel");
+    };
+    const cancel = () => { if (travel === id) { travel = null; finish(); } };
+    addEventListener("wheel", cancel, { passive: true });
+    addEventListener("touchstart", cancel, { passive: true });
+    const t0 = performance.now();
+    (function frame(now) {
+      if (travel !== id) return;
+      const t = clamp((now - t0) / dur, 0, 1);
+      scrollTo(0, from + dist * easeInOut(t));
+      if (t < 1) requestAnimationFrame(frame);
+      else { travel = null; finish(); done(); }
+    })(t0);
+  }
+
+  function ping(id) {
+    if (reduceMotion || !busState) return;
+    const b = busState.branches.find((br) => br.id === id);
+    const section = document.getElementById(id);
+    const eyebrow = section && section.querySelector("[data-pad]");
+    if (!b) return;
+    const [path, , pad] = b.els;
+    const L = path.getTotalLength();
+    const dot = el("circle", { r: 3.5, class: "ping" }, bus);
+    const t0 = performance.now(), dur = 360;
+    (function f(now) {
+      const t = clamp((now - t0) / dur, 0, 1);
+      const p = path.getPointAtLength(L * t * t);
+      dot.setAttribute("cx", p.x.toFixed(1));
+      dot.setAttribute("cy", p.y.toFixed(1));
+      if (t < 1) { requestAnimationFrame(f); return; }
+      dot.remove();
+      burst(pad.getAttribute("cx"), pad.getAttribute("cy"));
+      if (eyebrow) {
+        eyebrow.classList.remove("pinged");
+        void eyebrow.offsetWidth;            // restart the animation
+        eyebrow.classList.add("pinged");
+      }
+    })(t0);
+  }
+
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const id = a.getAttribute("href").slice(1);
+    const target = id && document.getElementById(id);
+    if (!target) return;                   // bare "#" placeholders keep default behaviour
+    e.preventDefault();
+    const mt = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    const maxY = document.documentElement.scrollHeight - innerHeight;
+    const y = clamp(target.getBoundingClientRect().top + scrollY - mt, 0, maxY);
+    if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+    glideTo(y, () => {
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+      ping(id);
+    });
+  });
 
   layoutBus();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutBus);
@@ -659,5 +772,99 @@
       if (e.isIntersecting) { eio.disconnect(); typeIn(); }
     }, { threshold: 0.35 });
     eio.observe(document.getElementById("editor"));
+  })();
+
+  /* ---------- 8. experience as a logic-analyser capture ---------- */
+  (function scope() {
+    const ol = document.getElementById("timeline");
+    if (!ol) return;
+    const items = [...ol.querySelectorAll("li[data-from]")];
+    if (!items.length) return;
+
+    const now = new Date();
+    const nowY = now.getFullYear() + now.getMonth() / 12;
+    const spans = items.map((li) => {
+      const live = li.dataset.to === "now";
+      return { li, a: +li.dataset.from, b: live ? nowY : +li.dataset.to, live };
+    });
+    const min = Math.min(...spans.map((s) => s.a));
+    const max = nowY + 0.6;
+    const VB = 1000, LO = 13, HI = 1, EDGE = 3;
+    const X = (y) => ((y - min) / (max - min)) * VB;
+    const pct = (y) => (X(y) / VB) * 100;
+
+    const yearsPL = (n) => {
+      if (n === 1) return "1 rok";
+      const d = n % 10, dd = n % 100;
+      return `${n} ${d >= 2 && d <= 4 && !(dd >= 12 && dd <= 14) ? "lata" : "lat"}`;
+    };
+
+    // wrapper holds the shared cursors and the time axis
+    const wrap = document.createElement("div");
+    wrap.className = "scope-wrap";
+    ol.parentNode.insertBefore(wrap, ol);
+    wrap.appendChild(ol);
+    ol.classList.add("scope");
+
+    spans.forEach((s, i) => {
+      const xa = X(s.a), xb = X(s.b);
+      const w = document.createElementNS(SVGNS, "svg");
+      w.setAttribute("class", "wave");
+      w.setAttribute("viewBox", `0 0 ${VB} 14`);
+      w.setAttribute("preserveAspectRatio", "none");
+      w.setAttribute("aria-hidden", "true");
+      const rise = `M${xa} ${LO} L${xa + EDGE} ${HI} H${xb}`;
+      el("path", { d: `M0 ${LO} H${VB}`, class: "base" }, w);
+      el("path", { d: rise + (s.live ? ` V${LO} Z` : ` L${xb + EDGE} ${LO} Z`), class: "shade" }, w);
+      el("path", { d: rise + (s.live ? "" : ` L${xb + EDGE} ${LO}`), class: "sig" }, w);
+      w.style.transitionDelay = (0.25 + i * 0.12) + "s";
+      s.li.prepend(w);
+      if (s.live) {
+        const dot = document.createElement("span");
+        dot.className = "now-dot";
+        dot.style.left = pct(s.b) + "%";
+        s.li.appendChild(dot);
+      }
+    });
+
+    // time axis
+    const axis = document.createElement("div");
+    axis.className = "t-axis";
+    axis.setAttribute("aria-hidden", "true");
+    for (let y = min; y <= Math.floor(max); y++) {
+      const t = document.createElement("span");
+      t.className = "tick" + ((y - min) % 2 ? " minor" : "");
+      t.style.left = pct(y) + "%";
+      t.textContent = y;
+      axis.appendChild(t);
+    }
+    wrap.appendChild(axis);
+
+    // measurement cursors A/B + Δt badge, shown on hover
+    const mk = (cls, label) => {
+      const d = document.createElement("div");
+      d.className = cls;
+      if (label) d.dataset.l = label;
+      d.setAttribute("aria-hidden", "true");
+      wrap.appendChild(d);
+      return d;
+    };
+    const curA = mk("cur", "A"), curB = mk("cur", "B"), delta = mk("delta");
+    const show = (s) => {
+      curA.style.left = pct(s.a) + "%";
+      curB.style.left = pct(s.b) + "%";
+      const n = Math.max(1, Math.round(s.b - s.a));
+      delta.textContent = `Δt = ${s.live ? "~" : ""}${yearsPL(n)}`;
+      delta.style.left = pct((s.a + s.b) / 2) + "%";
+      delta.style.top = s.li.offsetTop + "px";
+      wrap.classList.add("measuring");
+      items.forEach((li) => li.classList.toggle("probed", li === s.li));
+    };
+    const hide = () => {
+      wrap.classList.remove("measuring");
+      items.forEach((li) => li.classList.remove("probed"));
+    };
+    spans.forEach((s) => s.li.addEventListener("pointerenter", () => show(s)));
+    wrap.addEventListener("pointerleave", hide);
   })();
 })();
